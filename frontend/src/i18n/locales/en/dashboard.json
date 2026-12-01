@@ -66,7 +66,7 @@
     },
     "composer": {
         "label": "Text",
-        "placeholder": "Paste text or code",
+        "placeholder": "Paste text, code, images or files",
         "send": "Send text",
         "sendShortcut": "Ctrl+Enter",
         "expand": "Open large text field",

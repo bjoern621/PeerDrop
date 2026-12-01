@@ -161,6 +161,55 @@ export class Peer {
         await this.page.getByRole("button", { name: "Send text" }).click();
     }
 
+    /**
+     * Puts one clipboard entry with these representations on the clipboard, as a copy in another app does.
+     * The context must hold the clipboard permissions.
+     */
+    public async copy(representations: Record<string, Buffer>) {
+        await this.page.evaluate(
+            async encoded => {
+                const blobs = Object.fromEntries(
+                    Object.entries(encoded).map(([type, base64]) => [
+                        type,
+                        new Blob(
+                            [
+                                Uint8Array.from(atob(base64), c =>
+                                    c.charCodeAt(0)
+                                ),
+                            ],
+                            { type }
+                        ),
+                    ])
+                );
+                await navigator.clipboard.write([new ClipboardItem(blobs)]);
+            },
+            Object.fromEntries(
+                Object.entries(representations).map(([type, bytes]) => [
+                    type,
+                    bytes.toString("base64"),
+                ])
+            )
+        );
+    }
+
+    /**
+     * Pastes a file into the text field as Chromium hands over a file copied in a file manager: with the type "Files" alone.
+     * A synthetic paste event carries it, since no browser lets a page put a file on the clipboard.
+     */
+    public async pasteCopiedFile(file: { name: string; content: string }) {
+        await this.textField().evaluate((field, { name, content }) => {
+            const clipboardData = new DataTransfer();
+            clipboardData.items.add(new File([content], name));
+            field.dispatchEvent(
+                new ClipboardEvent("paste", {
+                    clipboardData,
+                    bubbles: true,
+                    cancelable: true,
+                })
+            );
+        }, file);
+    }
+
     public async accept(name: string) {
         await this.row(name).getByRole("button", { name: "ACCEPT" }).click();
     }

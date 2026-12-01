@@ -1,4 +1,5 @@
 import {
+    ClipboardEvent,
     KeyboardEvent,
     MouseEvent,
     RefObject,
@@ -18,6 +19,11 @@ import { useModalView } from "../../../hooks/useModalView";
 import { useTimeout } from "../../../hooks/useTimeout";
 import { useIsTouchDevice } from "../../../hooks/useIsTouchDevice";
 import { PHONE_QUERY } from "../../../util/mediaQueries";
+import {
+    collectSelection,
+    pasteSendsFiles,
+} from "../../../util/shareSelection";
+import { ShareSelection } from "../../../types/transfer/ShareSelection";
 import Button from "../../Button/Button";
 import IconButton from "../../IconButton/IconButton";
 import Tooltip from "../../Tooltip/Tooltip";
@@ -43,6 +49,8 @@ interface TextComposerProps {
     /** Share of the send pause already over, 0..1; null while sending is allowed. */
     pauseProgress: number | null;
     onSend: () => void;
+    /** Sends the files and folders pasted into the field. The draft keeps its text. */
+    onPasteSelection: (selection: ShareSelection) => void;
     /** The large field grows inside this element. */
     boundsRef: RefObject<HTMLElement | null>;
     /** The large field grows no further right than this element. */
@@ -64,6 +72,7 @@ export default function TextComposer({
     canSend,
     pauseProgress,
     onSend,
+    onPasteSelection,
     boundsRef,
     widthRef,
 }: TextComposerProps) {
@@ -91,6 +100,19 @@ export default function TextComposer({
                 closeBig();
             }
         }
+    };
+
+    const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+        if (!pasteSendsFiles(event.clipboardData)) {
+            return;
+        }
+        event.preventDefault();
+        void collectSelection(event.clipboardData)
+            .then(onPasteSelection)
+            .catch((err: unknown) => {
+                console.error("Failed to read pasted items:", err);
+            });
+        closeBig();
     };
 
     const openBig = () => {
@@ -177,6 +199,7 @@ export default function TextComposer({
                         value={draft}
                         onChange={event => onDraftChange(event.target.value)}
                         onKeyDown={handleKeyDown}
+                        onPaste={handlePaste}
                         spellCheck={false}
                         wrap="off"
                         disabled={disabled}
@@ -233,6 +256,7 @@ export default function TextComposer({
                                     onDraftChange(event.target.value)
                                 }
                                 onKeyDown={handleKeyDown}
+                                onPaste={handlePaste}
                                 spellCheck={false}
                                 wrap="off"
                                 placeholder={t("composer.placeholder")}

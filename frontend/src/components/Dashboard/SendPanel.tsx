@@ -122,6 +122,7 @@ export default function SendPanel(props: SendPanelProps) {
                         canSend={props.canSendText}
                         pauseProgress={props.pauseProgress}
                         onSend={props.onSendText}
+                        onPasteSelection={props.onSelection}
                         lockedHint={lockedHint}
                         boundsRef={props.boundsRef}
                         widthRef={partsRef}

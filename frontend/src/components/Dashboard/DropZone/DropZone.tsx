@@ -14,7 +14,7 @@ import {
 } from "@tabler/icons-react";
 import { ShareSelection } from "../../../types/transfer/ShareSelection";
 import {
-    collectDroppedSelection,
+    collectSelection,
     selectionFromFileList,
 } from "../../../util/shareSelection";
 import { useIsTouchDevice } from "../../../hooks/useIsTouchDevice";
@@ -125,7 +125,7 @@ export default function DropZone({
         event.preventDefault();
         setOverZone(false);
         setPageDrag(false);
-        void collectDroppedSelection(event.dataTransfer)
+        void collectSelection(event.dataTransfer)
             .then(send)
             .catch((err: unknown) => {
                 console.error("Failed to read dropped items:", err);

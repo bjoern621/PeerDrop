@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
     collectDownloads,
@@ -190,5 +190,74 @@ test.describe("without automatic saving", () => {
             .getByRole("button", { name: "SAVE" })
             .click();
         expect(await contentOf(await download)).toBe("hello bob");
+    });
+});
+
+test.describe("pasting into the text field", () => {
+    const pixelPng = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
+        "base64"
+    );
+
+    test.beforeEach(async ({ alice, browserName }) => {
+        // Firefox grants no clipboard permission to a test context and drops the files of a constructed paste event.
+        test.skip(browserName !== "chromium", "pasting needs Chromium");
+        await alice.page
+            .context()
+            .grantPermissions(["clipboard-read", "clipboard-write"]);
+    });
+
+    test("a file copied in a file manager arrives", async ({ alice, bob }) => {
+        await alice.connectTo(bob);
+        await alice.pasteCopiedFile({
+            name: "notes.txt",
+            content: "hello bob",
+        });
+
+        await expect(alice.textField()).toHaveValue("");
+        const download = bob.page.waitForEvent("download");
+        await bob.accept("notes.txt");
+        expect(await contentOf(await download)).toBe("hello bob");
+    });
+
+    test("a pasted image arrives as a file", async ({ alice, bob }) => {
+        await alice.connectTo(bob);
+        await alice.textField().fill("draft");
+        await alice.copy({ "image/png": pixelPng });
+        await alice.textField().press("ControlOrMeta+V");
+
+        await expect(alice.textField()).toHaveValue("draft");
+        await expect(alice.row("image.png")).toContainText(
+            "Waiting for acceptance"
+        );
+        const download = bob.page.waitForEvent("download");
+        await bob.accept("image.png");
+        // Chromium encodes a clipboard image anew, so the pasted bytes differ from the copied ones.
+        const pasted = Buffer.from(
+            await alice.page.evaluate(async () => {
+                const [item] = await navigator.clipboard.read();
+                const bytes = await (await item.getType("image/png")).bytes();
+                return Array.from(bytes);
+            })
+        );
+        expect(await readFile(await (await download).path())).toEqual(pasted);
+    });
+
+    test("text copied in an office app pastes as text", async ({
+        alice,
+        bob,
+    }) => {
+        await alice.connectTo(bob);
+        await alice.copy({
+            "text/plain": Buffer.from("a table row"),
+            "text/html": Buffer.from(
+                "<table><tr><td>a table row</td></tr></table>"
+            ),
+            "image/png": pixelPng,
+        });
+        await alice.textField().press("ControlOrMeta+V");
+
+        await expect(alice.textField()).toHaveValue("a table row");
+        await expect(alice.rows()).toHaveCount(0);
     });
 });
