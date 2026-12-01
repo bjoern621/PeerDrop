@@ -96,6 +96,19 @@ export async function collectDroppedSelection(
 }
 
 /**
+ * The images on the clipboard of a paste.
+ * Returns none while the clipboard holds plain text as well, since office apps put a picture of copied text beside the text.
+ */
+export function pastedImages(clipboardData: DataTransfer): File[] {
+    if (clipboardData.types.includes("text/plain")) {
+        return [];
+    }
+    return Array.from(clipboardData.files).filter(file =>
+        file.type.startsWith("image/")
+    );
+}
+
+/**
  * Turns the files of a file or folder input into a ShareSelection. Files
  * with a webkitRelativePath (folder picker) are grouped by their top-level
  * folder; all other files stay loose.

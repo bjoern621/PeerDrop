@@ -66,7 +66,7 @@
     },
     "composer": {
         "label": "Text",
-        "placeholder": "Text oder Code einfügen",
+        "placeholder": "Text, Code oder ein Bild einfügen",
         "send": "Text senden",
         "sendShortcut": "Strg+Enter",
         "expand": "Großes Textfeld öffnen",

@@ -17,6 +17,7 @@ import CardHeading from "./CardHeading/CardHeading";
 import Spinner from "../Spinner/Spinner";
 import { Hint } from "./nextStep";
 import { ShareSelection } from "../../types/transfer/ShareSelection";
+import { selectionFromFileList } from "../../util/shareSelection";
 import { useResizeObserver } from "../../hooks/useResizeObserver";
 import { useContentHeight } from "../../hooks/useContentHeight";
 import { cx } from "class-variance-authority";
@@ -122,6 +123,9 @@ export default function SendPanel(props: SendPanelProps) {
                         canSend={props.canSendText}
                         pauseProgress={props.pauseProgress}
                         onSend={props.onSendText}
+                        onPasteImages={images =>
+                            props.onSelection(selectionFromFileList(images))
+                        }
                         lockedHint={lockedHint}
                         boundsRef={props.boundsRef}
                         widthRef={partsRef}
