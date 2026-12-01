@@ -9,6 +9,19 @@ import errorAsValue from "../util/ErrorAsValue";
 /** OPFS directory holding in-progress and completed transfer files. */
 const TRANSFERS_DIRECTORY = "transfers";
 
+let staleFilesRemoved: Promise<void> | null = null;
+
+async function removeTransfersDirectory() {
+    const [root] = await errorAsValue(navigator.storage.getDirectory());
+    if (!root) {
+        return;
+    }
+    // The directory may not exist or entries may be locked.
+    await errorAsValue(
+        root.removeEntry(TRANSFERS_DIRECTORY, { recursive: true })
+    );
+}
+
 export class OpfsFileWriter {
     private queue: Promise<void>;
     private writable: FileSystemWritableFileStream | null = null;
@@ -31,21 +44,18 @@ export class OpfsFileWriter {
     }
 
     /**
-     * Removes all transfer files left behind by previous sessions.
-     * Best effort; failures are ignored.
+     * Removes the transfer files that earlier page loads left behind.
+     * The removal runs once per page load: a later call returns the same promise.
+     * Every writer waits for it before opening its file, since the removal takes the whole directory with it.
+     * Failures get ignored.
      */
-    public static async cleanupStaleFiles(): Promise<void> {
-        const [root] = await errorAsValue(navigator.storage.getDirectory());
-        if (!root) {
-            return;
-        }
-        // The directory may not exist or entries may be locked.
-        await errorAsValue(
-            root.removeEntry(TRANSFERS_DIRECTORY, { recursive: true })
-        );
+    public static cleanupStaleFiles(): Promise<void> {
+        staleFilesRemoved ??= removeTransfersDirectory();
+        return staleFilesRemoved;
     }
 
     private async open(fileName: string) {
+        await OpfsFileWriter.cleanupStaleFiles();
         const root = await navigator.storage.getDirectory();
         const directory = await root.getDirectoryHandle(TRANSFERS_DIRECTORY, {
             create: true,
