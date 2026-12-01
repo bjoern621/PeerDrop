@@ -50,12 +50,11 @@ async function collectFolderFiles(
 }
 
 /**
- * Turns the DataTransfer of a drop event into a ShareSelection. Dropped
- * directories are traversed recursively via their filesystem entries.
- * Entry and file handles are taken synchronously before the first await
- * because the DataTransfer is only valid during the drop event.
+ * Turns the DataTransfer of a drop or a paste into a ShareSelection.
+ * A folder gets read recursively through its filesystem entry.
+ * Entries and files get taken before the first await, since the DataTransfer empties once its event ends.
  */
-export async function collectDroppedSelection(
+export async function collectSelection(
     dataTransfer: DataTransfer
 ): Promise<ShareSelection> {
     const selection: ShareSelection = { files: [], folders: [] };
@@ -96,16 +95,19 @@ export async function collectDroppedSelection(
 }
 
 /**
- * The images on the clipboard of a paste.
- * Returns none while the clipboard holds plain text as well, since office apps put a picture of copied text beside the text.
+ * Returns true if a paste carries files or folders to send, false if it carries text alone.
+ * Office apps put a picture of copied text beside the text: plain text with images alone counts as text.
+ * A folder carries no type, so it counts as a file.
  */
-export function pastedImages(clipboardData: DataTransfer): File[] {
-    if (clipboardData.types.includes("text/plain")) {
-        return [];
+export function pasteSendsFiles(clipboardData: DataTransfer): boolean {
+    const files = Array.from(clipboardData.files);
+    if (files.length === 0) {
+        return false;
     }
-    return Array.from(clipboardData.files).filter(file =>
-        file.type.startsWith("image/")
-    );
+    if (!clipboardData.types.includes("text/plain")) {
+        return true;
+    }
+    return files.some(file => !file.type.startsWith("image/"));
 }
 
 /**

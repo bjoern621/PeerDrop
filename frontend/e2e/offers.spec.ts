@@ -200,11 +200,24 @@ test.describe("pasting into the text field", () => {
     );
 
     test.beforeEach(async ({ alice, browserName }) => {
-        // Firefox grants no clipboard permission to a test context.
-        test.skip(browserName !== "chromium", "clipboard needs Chromium");
+        // Firefox grants no clipboard permission to a test context and drops the files of a constructed paste event.
+        test.skip(browserName !== "chromium", "pasting needs Chromium");
         await alice.page
             .context()
             .grantPermissions(["clipboard-read", "clipboard-write"]);
+    });
+
+    test("a file copied in a file manager arrives", async ({ alice, bob }) => {
+        await alice.connectTo(bob);
+        await alice.pasteCopiedFile({
+            name: "notes.txt",
+            content: "hello bob",
+        });
+
+        await expect(alice.textField()).toHaveValue("");
+        const download = bob.page.waitForEvent("download");
+        await bob.accept("notes.txt");
+        expect(await contentOf(await download)).toBe("hello bob");
     });
 
     test("a pasted image arrives as a file", async ({ alice, bob }) => {
@@ -230,13 +243,16 @@ test.describe("pasting into the text field", () => {
         expect(await readFile(await (await download).path())).toEqual(pasted);
     });
 
-    test("text copied along with its picture pastes as text", async ({
+    test("text copied in an office app pastes as text", async ({
         alice,
         bob,
     }) => {
         await alice.connectTo(bob);
         await alice.copy({
             "text/plain": Buffer.from("a table row"),
+            "text/html": Buffer.from(
+                "<table><tr><td>a table row</td></tr></table>"
+            ),
             "image/png": pixelPng,
         });
         await alice.textField().press("ControlOrMeta+V");

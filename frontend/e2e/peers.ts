@@ -192,6 +192,24 @@ export class Peer {
         );
     }
 
+    /**
+     * Pastes a file into the text field as Chromium hands over a file copied in a file manager: with the type "Files" alone.
+     * A synthetic paste event carries it, since no browser lets a page put a file on the clipboard.
+     */
+    public async pasteCopiedFile(file: { name: string; content: string }) {
+        await this.textField().evaluate((field, { name, content }) => {
+            const clipboardData = new DataTransfer();
+            clipboardData.items.add(new File([content], name));
+            field.dispatchEvent(
+                new ClipboardEvent("paste", {
+                    clipboardData,
+                    bubbles: true,
+                    cancelable: true,
+                })
+            );
+        }, file);
+    }
+
     public async accept(name: string) {
         await this.row(name).getByRole("button", { name: "ACCEPT" }).click();
     }
