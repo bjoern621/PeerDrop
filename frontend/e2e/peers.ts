@@ -69,6 +69,13 @@ export class Peer {
         await this.page.context().close();
     }
 
+    /** Opens PeerDrop in a second tab of this peer's browser, which shares its storage and gets a token of its own. */
+    public async openTab(): Promise<Peer> {
+        const page = await this.page.context().newPage();
+        await page.goto("/connect");
+        return new Peer(page, await readOwnToken(page));
+    }
+
     /** The token that the page shows at the moment. {@link token} keeps the first one. */
     public currentToken() {
         return readOwnToken(this.page);

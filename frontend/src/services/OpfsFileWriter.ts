@@ -9,7 +9,36 @@ import errorAsValue from "../util/ErrorAsValue";
 /** OPFS directory holding in-progress and completed transfer files. */
 const TRANSFERS_DIRECTORY = "transfers";
 
-let staleFilesRemoved: Promise<void> | null = null;
+/** Web Lock that every open tab holds in shared mode while its transfer files sit in the directory. */
+const TRANSFERS_LOCK = "peerdrop-transfers";
+
+let transfersDirectoryClaimed: Promise<void> | null = null;
+
+/**
+ * Removes the directory if no other tab holds the lock, then holds the lock in shared mode until the tab closes.
+ * Resolves once the shared lock is held.
+ * Without Web Locks, it removes nothing: files of another tab could sit in the directory.
+ */
+async function claimTransfersDirectory() {
+    if (!("locks" in navigator)) {
+        return;
+    }
+    await navigator.locks.request(
+        TRANSFERS_LOCK,
+        { mode: "exclusive", ifAvailable: true },
+        async lock => {
+            if (lock) {
+                await removeTransfersDirectory();
+            }
+        }
+    );
+    await new Promise<void>(held => {
+        void navigator.locks.request(TRANSFERS_LOCK, { mode: "shared" }, () => {
+            held();
+            return new Promise<never>(() => {});
+        });
+    });
+}
 
 async function removeTransfersDirectory() {
     const [root] = await errorAsValue(navigator.storage.getDirectory());
@@ -44,14 +73,15 @@ export class OpfsFileWriter {
     }
 
     /**
-     * Removes the transfer files that earlier page loads left behind.
-     * The removal runs once per page load: a later call returns the same promise.
+     * Removes the transfer files that closed tabs left behind.
+     * The removal gets skipped while another tab of the origin is open, since the tabs share the directory.
+     * It runs once per page load: a later call returns the same promise.
      * Every writer waits for it before opening its file, since the removal takes the whole directory with it.
      * Failures get ignored.
      */
     public static cleanupStaleFiles(): Promise<void> {
-        staleFilesRemoved ??= removeTransfersDirectory();
-        return staleFilesRemoved;
+        transfersDirectoryClaimed ??= claimTransfersDirectory();
+        return transfersDirectoryClaimed;
     }
 
     private async open(fileName: string) {

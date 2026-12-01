@@ -1,5 +1,12 @@
 import { open } from "node:fs/promises";
-import { expect, type Peer, SocketRelay, test } from "./peers";
+import {
+    contentOf,
+    downloadNamed,
+    expect,
+    type Peer,
+    SocketRelay,
+    test,
+} from "./peers";
 
 const MB = 1024 ** 2;
 
@@ -296,6 +303,31 @@ test.describe("a lost server connection", () => {
                 timeout: 60_000,
             });
         });
+    });
+});
+
+test.describe("a second tab of the same browser", () => {
+    test.use({ settings: { autoSaveDownloads: "false" } });
+
+    test("leaves the files that the first tab received", async ({
+        alice,
+        bob,
+    }) => {
+        await alice.connectTo(bob);
+        await alice.sendFiles({ name: "kept.txt", content: "kept" });
+        await bob.accept("kept.txt");
+        await expect(bob.row("kept.txt")).toContainText("Done");
+
+        const bobTab = await bob.openTab();
+        await flashOver(alice);
+        await alice.connectTo(bobTab);
+        await alice.sendFiles({ name: "other.txt", content: "other" });
+        await bobTab.accept("other.txt");
+        await expect(bobTab.row("other.txt")).toContainText("Done");
+
+        const download = downloadNamed(bob.page, "kept.txt");
+        await bob.row("kept.txt").getByRole("button", { name: "SAVE" }).click();
+        expect(await contentOf(await download)).toBe("kept");
     });
 });
 
