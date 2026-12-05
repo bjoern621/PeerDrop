@@ -12,6 +12,7 @@ import { PeerConnectMessage } from "../types/messaging/PeerConnectMessage";
 import { ResumeConnectionMessage } from "../types/connection/ResumeConnectionMessage";
 import { TransferTracker } from "./TransferTracker";
 import { ReceivedFiles } from "./ReceivedFiles";
+import { getSettings, updateSettings } from "./SettingsStore";
 
 const CONNECT_TIMEOUT_MS = 10_000;
 
@@ -74,6 +75,12 @@ export class PeerConnectionManager {
 
     public constructor(private readonly signaling: WebSocketService) {
         this.logger.setEnabled(false);
+
+        this.transferTracker.subscribeEnded(ended => {
+            if (ended.status === "done" && !getSettings().transferFinished) {
+                updateSettings({ transferFinished: true });
+            }
+        });
 
         this.signaling.subscribeMessage<EstablishConnectionMessage>(
             MessageType.ESTABLISH_CONNECTION,

@@ -39,6 +39,12 @@ export interface AppSettings {
 
     /** Keeps the offer to install PeerDrop as an app off the dashboard once the user turned it down. */
     installHintDismissed: boolean;
+
+    /**
+     * Set once a file transfer from or to this device has finished.
+     * The site then opens on the dashboard in place of the landing page.
+     */
+    transferFinished: boolean;
 }
 
 const STORAGE_KEYS: Record<keyof AppSettings, string> = {
@@ -48,6 +54,7 @@ const STORAGE_KEYS: Record<keyof AppSettings, string> = {
     language: "language",
     requestedToken: "requestedToken",
     installHintDismissed: "installHintDismissed",
+    transferFinished: "transferFinished",
 };
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -57,6 +64,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     language: detectLanguage(),
     requestedToken: null,
     installHintDismissed: false,
+    transferFinished: false,
 };
 
 function readBooleanSetting(key: string, defaultValue: boolean): boolean {
@@ -101,6 +109,10 @@ let settings: AppSettings = {
     installHintDismissed: readBooleanSetting(
         STORAGE_KEYS.installHintDismissed,
         DEFAULT_SETTINGS.installHintDismissed
+    ),
+    transferFinished: readBooleanSetting(
+        STORAGE_KEYS.transferFinished,
+        DEFAULT_SETTINGS.transferFinished
     ),
 };
 
