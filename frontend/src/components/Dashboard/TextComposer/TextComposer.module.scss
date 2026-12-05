@@ -107,12 +107,6 @@
 .send {
     position: relative;
     overflow: hidden;
-
-    &:disabled {
-        background-color: var(--text-muted-10);
-        color: var(--text-muted);
-        cursor: default;
-    }
 }
 
 .sendContent {

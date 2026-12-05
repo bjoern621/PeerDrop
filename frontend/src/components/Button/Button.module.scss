@@ -69,6 +69,13 @@
     &:active:not(:disabled) {
         background-color: var(--filled-pressed-bg-color);
     }
+
+    &:disabled {
+        background-color: var(--text-muted-10);
+        color: var(--text-muted);
+        fill: var(--text-muted);
+        cursor: default;
+    }
 }
 
 .outline {
