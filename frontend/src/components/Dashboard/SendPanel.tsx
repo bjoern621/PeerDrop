@@ -37,6 +37,9 @@ interface SendPanelProps {
     /** Uppercase token of a recipient that files can go to, or null. */
     filesRecipient: string | null;
     onSelection: (selection: ShareSelection) => void;
+    /** Files that another app shared to PeerDrop, held until sent or discarded. */
+    shared: File[];
+    onClearShared: () => void;
     /** The large text field grows inside this element. */
     boundsRef: RefObject<HTMLElement | null>;
 }
@@ -136,6 +139,8 @@ export default function SendPanel(props: SendPanelProps) {
                     <DropZone
                         recipient={props.filesRecipient}
                         onSelection={props.onSelection}
+                        shared={props.shared}
+                        onClearShared={props.onClearShared}
                         lockedHint={lockedHint}
                     />
                 </div>

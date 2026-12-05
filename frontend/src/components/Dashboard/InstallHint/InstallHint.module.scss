@@ -1,0 +1,27 @@
+@use "../card" as *;
+@use "../layout" as *;
+
+.card {
+    @include card;
+
+    flex: none;
+    background-color: var(--primary-5);
+
+    // Sits after the devices on the phone, which orders the cards of both columns.
+    @media (width <= #{$phone-breakpoint}) {
+        order: 3;
+    }
+}
+
+.text {
+    margin: 0;
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-8);
+}

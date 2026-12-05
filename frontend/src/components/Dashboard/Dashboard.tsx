@@ -7,6 +7,7 @@ import DevicePanel from "./DevicePanel";
 import SendPanel from "./SendPanel";
 import { RecipientCheck } from "./RecipientInput/RecipientInput";
 import ActivityList from "./ActivityList/ActivityList";
+import InstallHint from "./InstallHint/InstallHint";
 import CardHeading from "./CardHeading/CardHeading";
 import { IconArrowsTransferUpDown as TransferIcon } from "@tabler/icons-react";
 import { nextStep } from "./nextStep";
@@ -20,6 +21,7 @@ import { COMPACT_QUERY, PHONE_QUERY } from "../../util/mediaQueries";
 import { useDeviceHeartbeat } from "../../hooks/useDeviceHeartbeat";
 import { useMessagingService } from "../../context/connection/MessagingContext";
 import { useTransfers } from "../../hooks/useTransfers";
+import { useSharedFiles } from "../../hooks/useSharedFiles";
 import { LookupState, MAX_TEXT_BYTES } from "../../services/MessagingService";
 import {
     displayToken,
@@ -61,6 +63,7 @@ export default function Dashboard() {
         null
     );
     const [draft, setDraft] = useState("");
+    const shared = useSharedFiles(setDraft);
     const [now, setNow] = useState(() => Date.now());
     const dashboardRef = useRef<HTMLDivElement>(null);
     const rightRef = useRef<HTMLDivElement>(null);
@@ -177,6 +180,11 @@ export default function Dashboard() {
                     onPickDevice={pickDevice}
                     floating={compact}
                 />
+                <InstallHint
+                    transferred={transfers.some(
+                        transfer => transfer.status === "done"
+                    )}
+                />
             </div>
             <div ref={rightRef} className={css.right}>
                 <SendPanel
@@ -207,6 +215,8 @@ export default function Dashboard() {
                     onSendText={sendText}
                     filesRecipient={ready ? displayToken(recipient) : null}
                     onSelection={sendSelection}
+                    shared={shared.files}
+                    onClearShared={shared.clear}
                     // The phone and compact layouts dissolve the column box.
                     boundsRef={stacked || compact ? dashboardRef : rightRef}
                 />

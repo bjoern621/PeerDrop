@@ -22,6 +22,8 @@ import Layout, { RouteHandle } from "./components/Layout/Layout.tsx";
 import Dashboard from "./components/Dashboard/Dashboard.tsx";
 import { loadRuntimeEnvVars } from "./util/RuntimeEnvVars.ts";
 import { SettingsDialogProvider } from "./context/SettingsDialogContext.tsx";
+import { listenForInstallOffer } from "./services/AppInstall.ts";
+import { registerShareTarget } from "./services/ShareTarget.ts";
 
 const router = createBrowserRouter(
     createRoutesFromElements(
@@ -53,6 +55,8 @@ const router = createBrowserRouter(
 );
 
 applyStoredColorScheme();
+listenForInstallOffer();
+registerShareTarget();
 
 void loadRuntimeEnvVars().then(() => {
     createRoot(document.getElementById("root")!).render(

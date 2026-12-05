@@ -36,6 +36,9 @@ export interface AppSettings {
      * server may hand out another one. Null asks for none.
      */
     requestedToken: string | null;
+
+    /** Keeps the offer to install PeerDrop as an app off the dashboard once the user turned it down. */
+    installHintDismissed: boolean;
 }
 
 const STORAGE_KEYS: Record<keyof AppSettings, string> = {
@@ -44,6 +47,7 @@ const STORAGE_KEYS: Record<keyof AppSettings, string> = {
     parallelTransfers: "parallelTransfers",
     language: "language",
     requestedToken: "requestedToken",
+    installHintDismissed: "installHintDismissed",
 };
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -52,6 +56,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     parallelTransfers: false,
     language: detectLanguage(),
     requestedToken: null,
+    installHintDismissed: false,
 };
 
 function readBooleanSetting(key: string, defaultValue: boolean): boolean {
@@ -93,6 +98,10 @@ let settings: AppSettings = {
         DEFAULT_SETTINGS.language
     ),
     requestedToken: readTokenSetting(STORAGE_KEYS.requestedToken),
+    installHintDismissed: readBooleanSetting(
+        STORAGE_KEYS.installHintDismissed,
+        DEFAULT_SETTINGS.installHintDismissed
+    ),
 };
 
 const listeners = new Set<() => void>();

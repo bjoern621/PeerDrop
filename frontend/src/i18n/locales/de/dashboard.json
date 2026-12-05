@@ -88,7 +88,19 @@
         "pick": "Wähle Dateien oder Ordner",
         "pickOrDrag": "Wähle Dateien oder Ordner oder ziehe sie hierher",
         "shareFile": "Datei teilen",
-        "shareFolder": "Ordner teilen"
+        "shareFolder": "Ordner teilen",
+        "sharedLabel": "Aus einer anderen App geteilt",
+        "sharedMore_one": "{{name}} und {{count}} weitere Datei",
+        "sharedMore_other": "{{name}} und {{count}} weitere Dateien",
+        "sendShared": "Senden",
+        "sendSharedTo": "An {{token}} senden",
+        "discardShared": "Verwerfen"
+    },
+    "install": {
+        "title": "Aus anderen Apps senden",
+        "text": "Installiere PeerDrop als App, um Dateien aus anderen Apps zu senden. PeerDrop erscheint dann in deren Teilen-Menü.",
+        "install": "Installieren",
+        "dismiss": "Nein danke"
     },
     "transfers": {
         "title": "Übertragungen",

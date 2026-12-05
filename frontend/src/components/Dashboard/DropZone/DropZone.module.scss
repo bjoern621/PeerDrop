@@ -28,6 +28,36 @@
     min-width: max-content;
 }
 
+.hidden {
+    display: none;
+}
+
+.shared {
+    flex: 1 1 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-8);
+}
+
+.sharedLabel {
+    color: var(--text-muted);
+    font-weight: var(--font-weight-regular);
+}
+
+.sharedNames {
+    max-width: 100%;
+    font-weight: var(--font-weight-semibold);
+}
+
+.sharedActions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-8);
+}
+
 // Grows and shrinks with a transition when the hint wraps to more or fewer lines.
 .hintFrame {
     flex: 1 1 100%;

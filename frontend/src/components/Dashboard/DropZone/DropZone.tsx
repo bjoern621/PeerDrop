@@ -2,6 +2,7 @@ import { DragEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import css from "./DropZone.module.scss";
 import Button from "../../Button/Button";
+import TruncatedText from "../../TruncatedText/TruncatedText";
 import {
     IconFileCode as CodeFileIcon,
     IconFileTypeJpg as ImageFileIcon,
@@ -29,6 +30,9 @@ interface DropZoneProps {
     /** Uppercase token of a recipient that files can go to, or null. */
     recipient: string | null;
     onSelection: (selection: ShareSelection) => void;
+    /** Files that another app shared to PeerDrop. They take the place of the share buttons until sent or discarded. */
+    shared: File[];
+    onClearShared: () => void;
     /** Hint while no recipient can receive, naming what unlocks the zone. */
     lockedHint: string;
 }
@@ -38,6 +42,8 @@ type Flash = { kind: "ok" | "warn"; text: string };
 export default function DropZone({
     recipient,
     onSelection,
+    shared,
+    onClearShared,
     lockedHint,
 }: DropZoneProps) {
     const { t } = useTranslation("dashboard");
@@ -180,9 +186,11 @@ export default function DropZone({
 
     const hint = !recipient
         ? lockedHint
-        : isTouchDevice
-          ? t("dropZone.pick")
-          : t("dropZone.pickOrDrag");
+        : shared.length > 0
+          ? ""
+          : isTouchDevice
+            ? t("dropZone.pick")
+            : t("dropZone.pickOrDrag");
 
     return (
         <div
@@ -207,11 +215,52 @@ export default function DropZone({
                 onChange={handleInput}
                 className={css.input}
             />
+            {shared.length > 0 && (
+                <div className={css.shared}>
+                    <span className={css.sharedLabel}>
+                        {t("dropZone.sharedLabel")}
+                    </span>
+                    <TruncatedText className={css.sharedNames}>
+                        {shared.length === 1
+                            ? shared[0].name
+                            : t("dropZone.sharedMore", {
+                                  name: shared[0].name,
+                                  count: shared.length - 1,
+                              })}
+                    </TruncatedText>
+                    <div className={css.sharedActions}>
+                        <Button
+                            disabled={!recipient}
+                            onClick={() => {
+                                send({ files: shared, folders: [] });
+                                onClearShared();
+                            }}
+                        >
+                            {recipient
+                                ? t("dropZone.sendSharedTo", {
+                                      token: recipient,
+                                  })
+                                : t("dropZone.sendShared")}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            color_scheme="neutral"
+                            onClick={onClearShared}
+                        >
+                            {t("dropZone.discardShared")}
+                        </Button>
+                    </div>
+                </div>
+            )}
             <Button
                 variant="outline"
                 color_scheme="primary"
                 alignment="vertical"
-                className={cx(css.shareButton, css.fileButton)}
+                className={cx(
+                    css.shareButton,
+                    css.fileButton,
+                    shared.length > 0 && css.hidden
+                )}
                 disabled={!recipient}
                 onClick={() => fileInputRef.current?.click()}
             >
@@ -236,7 +285,11 @@ export default function DropZone({
                 variant="outline"
                 color_scheme="primary"
                 alignment="vertical"
-                className={cx(css.shareButton, css.folderButton)}
+                className={cx(
+                    css.shareButton,
+                    css.folderButton,
+                    shared.length > 0 && css.hidden
+                )}
                 disabled={!recipient}
                 onClick={() => folderInputRef.current?.click()}
             >
