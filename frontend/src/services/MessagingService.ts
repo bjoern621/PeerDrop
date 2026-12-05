@@ -24,6 +24,7 @@ import { ClientTokenMessage } from "../types/token/ClientTokenMessage";
 import errorAsValue from "../util/ErrorAsValue";
 import { Logger } from "../util/Logger";
 import { TransferDirection } from "./TransferTracker";
+import { markTransferFinished } from "./SettingsStore";
 
 /** Largest text the server forwards, in UTF-8 bytes. */
 export const MAX_TEXT_BYTES = 1024 * 1024;
@@ -496,11 +497,15 @@ export class MessagingService {
             ...this.texts,
         ];
         this.publish();
+        markTransferFinished();
     }
 
     private handleTextResult(message: TextResultMessage) {
         const { id, status, retryAfterMs } = message.msg;
         this.setTextStatus(id, status === "delivered" ? "delivered" : "failed");
+        if (status === "delivered") {
+            markTransferFinished();
+        }
 
         if (status === "rate-limited" && retryAfterMs !== null) {
             this.textTokens = 1 - retryAfterMs / TEXT_REFILL_MS;

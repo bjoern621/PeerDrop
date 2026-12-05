@@ -41,7 +41,7 @@ export interface AppSettings {
     installHintDismissed: boolean;
 
     /**
-     * Set once a file transfer from or to this device has finished.
+     * Set once a file transfer or a text from or to this device has gone through.
      * The site then opens on the dashboard in place of the landing page.
      */
     transferFinished: boolean;
@@ -140,6 +140,13 @@ export function updateSettings(update: Partial<AppSettings>) {
     }
 
     listeners.forEach(listener => listener());
+}
+
+/** Records that a file transfer or a text went through. Nothing happens once the flag is set. */
+export function markTransferFinished() {
+    if (!settings.transferFinished) {
+        updateSettings({ transferFinished: true });
+    }
 }
 
 export function subscribeToSettings(listener: () => void): () => void {

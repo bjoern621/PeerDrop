@@ -26,7 +26,7 @@ import { listenForInstallOffer } from "./services/AppInstall.ts";
 import { registerShareTarget } from "./services/ShareTarget.ts";
 import { getSettings } from "./services/SettingsStore.ts";
 
-// A device that finished a transfer comes back to send again.
+// A device that sent or received a file or a text comes back to send again.
 // The swap happens before the router reads the address, to keep the landing page from flashing.
 if (location.pathname === "/" && getSettings().transferFinished) {
     history.replaceState(

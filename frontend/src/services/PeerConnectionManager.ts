@@ -12,7 +12,7 @@ import { PeerConnectMessage } from "../types/messaging/PeerConnectMessage";
 import { ResumeConnectionMessage } from "../types/connection/ResumeConnectionMessage";
 import { TransferTracker } from "./TransferTracker";
 import { ReceivedFiles } from "./ReceivedFiles";
-import { getSettings, updateSettings } from "./SettingsStore";
+import { markTransferFinished } from "./SettingsStore";
 
 const CONNECT_TIMEOUT_MS = 10_000;
 
@@ -77,8 +77,8 @@ export class PeerConnectionManager {
         this.logger.setEnabled(false);
 
         this.transferTracker.subscribeEnded(ended => {
-            if (ended.status === "done" && !getSettings().transferFinished) {
-                updateSettings({ transferFinished: true });
+            if (ended.status === "done") {
+                markTransferFinished();
             }
         });
 

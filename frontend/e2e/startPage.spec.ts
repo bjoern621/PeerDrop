@@ -27,6 +27,19 @@ test("the site opens on the dashboard once a transfer has finished on the device
     expect(await landingPath(bob)).toBe("/connect");
 });
 
+test("the site opens on the dashboard once a text has gone through on the device", async ({
+    alice,
+    bob,
+}) => {
+    await alice.connectTo(bob);
+    await alice.sendText("hello bob");
+    await expect(alice.row("hello bob")).toContainText("Sent");
+    await expect(bob.row("hello bob")).toContainText(alice.token);
+
+    expect(await landingPath(alice)).toBe("/connect");
+    expect(await landingPath(bob)).toBe("/connect");
+});
+
 test("a link to the landing page still opens it after a finished transfer", async ({
     alice,
     bob,
