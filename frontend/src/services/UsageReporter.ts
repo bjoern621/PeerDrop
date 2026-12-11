@@ -82,15 +82,58 @@ async function readRoute(
         return null;
     }
 
-    const candidateTypes = [pair.localCandidateId, pair.remoteCandidateId].map(
-        id => (stats.get(id) as IceCandidateStats | undefined)?.candidateType
+    const candidates = [pair.localCandidateId, pair.remoteCandidateId].map(
+        id => stats.get(id) as IceCandidateStats | undefined
     );
 
-    if (candidateTypes.includes("relay")) {
+    if (candidates.some(c => c?.candidateType === "relay")) {
         return "relay";
     }
-    if (candidateTypes.includes("srflx") || candidateTypes.includes("prflx")) {
+    if (candidates.some(isReflexiveCandidate)) {
         return "reflexive";
     }
     return "host";
+}
+
+function isReflexiveCandidate(
+    candidate: IceCandidateStats | undefined
+): boolean {
+    if (
+        candidate?.candidateType !== "srflx" &&
+        candidate?.candidateType !== "prflx"
+    ) {
+        return false;
+    }
+
+    const address = candidate.address ?? candidate.ip;
+    if (!address) {
+        return true;
+    }
+
+    const related = candidate.relatedAddress;
+    if (related && address.toLowerCase() === related.toLowerCase()) {
+        return false;
+    }
+
+    if (isIpv6Address(address)) {
+        // Without resolvable mDNS host names, ICE falls back to srflx/prflx
+        // candidates that carry the peer's own IPv6 address. Only treat an
+        // IPv6 candidate as reflexive when a concrete relatedAddress shows
+        // address translation.
+        return (
+            related !== undefined &&
+            related !== "" &&
+            related !== "::" &&
+            !related.endsWith(".local") &&
+            related.toLowerCase() !== address.toLowerCase()
+        );
+    }
+
+    return true;
+}
+
+function isIpv6Address(address: string): boolean {
+    return (
+        address.includes(":") && !address.toLowerCase().startsWith("::ffff:")
+    );
 }
