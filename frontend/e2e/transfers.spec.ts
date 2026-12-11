@@ -80,8 +80,9 @@ test("a peer without a direct link interrupts the transfer, and a retry works on
 }) => {
     test.slow();
     const relay = new SocketRelay();
+    const bobRelay = new SocketRelay();
     const alice = await openPeer(relay);
-    const bob = await openPeer();
+    const bob = await openPeer(bobRelay);
     await alice.connectTo(bob);
     relay.separate();
 
@@ -92,6 +93,11 @@ test("a peer without a direct link interrupts the transfer, and a retry works on
     await expect(alice.row("notes.txt")).toContainText("Interrupted", {
         timeout: 45_000,
     });
+    const outcomes = () =>
+        [...relay.toServer, ...bobRelay.toServer]
+            .filter(message => message.includes('"peer-connection-report"'))
+            .map(message => /"outcome":"(\w+)"/.exec(message)?.[1]);
+    await expect.poll(outcomes).toEqual(["failed"]);
 
     relay.unite();
     await alice
@@ -100,6 +106,7 @@ test("a peer without a direct link interrupts the transfer, and a retry works on
         .click();
     await expect(alice.row("notes.txt")).toContainText("Done");
     await expect(bob.row("notes.txt")).toContainText("Done");
+    await expect.poll(outcomes).toEqual(["failed", "connected"]);
 });
 
 test.describe("a lost server connection", () => {

@@ -11,10 +11,12 @@ import { TransferReportMessage } from "../types/telemetry/TransferReportMessage"
  * never a token, file name or address.
  *
  * Exactly one of the two peers reports the connection, or the server would
- * count it twice. Each transfer is reported by its sender.
+ * count it twice. A connection closed before it ever connected counts as
+ * failed. Each transfer is reported by its sender.
  */
 export class UsageReporter {
     private readonly createdAt = performance.now();
+    private wasConnected = false;
     private connectionReported = false;
     private route: Route | null = null;
 
@@ -26,8 +28,12 @@ export class UsageReporter {
 
     public handleConnectionState(state: RTCPeerConnectionState) {
         if (state === "connected") {
+            this.wasConnected = true;
             void this.reportConnected();
-        } else if (state === "failed") {
+        } else if (
+            (state === "failed" || state === "closed") &&
+            !this.wasConnected
+        ) {
             this.reportConnection("failed", performance.now());
         }
     }

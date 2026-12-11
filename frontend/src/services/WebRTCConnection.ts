@@ -845,6 +845,7 @@ export class WebRTCConnection {
         this.signalingUnsubscribes.length = 0;
 
         assert(this.peerConnection.connectionState === "closed");
+        this.usageReporter.handleConnectionState("closed");
         this.emitEvent("connectionstatechange", "closed");
 
         this.unsubscribeAllHandlers();

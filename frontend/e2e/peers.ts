@@ -234,6 +234,7 @@ export class SocketRelay {
     private refused = false;
     private stalledPage: WebSocketRoute | undefined;
     public readonly fromServer: string[] = [];
+    public readonly toServer: string[] = [];
 
     public attach(page: WebSocketRoute) {
         if (this.refused) {
@@ -247,6 +248,7 @@ export class SocketRelay {
             !(this.separated && negotiatesDirectLink(message));
         page.onMessage(message => {
             if (forwards(message)) {
+                this.toServer.push(message.toString());
                 server.send(message);
             }
         });
