@@ -230,6 +230,7 @@ export class SocketRelay {
     private page: WebSocketRoute | undefined;
     private server: WebSocketRoute | undefined;
     private silent = false;
+    private separated = false;
     private refused = false;
     private stalledPage: WebSocketRoute | undefined;
     public readonly fromServer: string[] = [];
@@ -240,14 +241,17 @@ export class SocketRelay {
             return;
         }
         const server = page.connectToServer();
-        const forwards = () => !this.silent && page !== this.stalledPage;
+        const forwards = (message: string | Buffer) =>
+            !this.silent &&
+            page !== this.stalledPage &&
+            !(this.separated && negotiatesDirectLink(message));
         page.onMessage(message => {
-            if (forwards()) {
+            if (forwards(message)) {
                 server.send(message);
             }
         });
         server.onMessage(message => {
-            if (forwards()) {
+            if (forwards(message)) {
                 this.fromServer.push(message.toString());
                 page.send(message);
             }
@@ -278,6 +282,16 @@ export class SocketRelay {
         this.silent = true;
     }
 
+    /** Swallows the messages that peers exchange to find a direct link. Every other message passes. */
+    public separate() {
+        this.separated = true;
+    }
+
+    /** Lets peers find a direct link again after {@link separate}. */
+    public unite() {
+        this.separated = false;
+    }
+
     /**
      * Swallows every message of the current connection, both ways.
      * The server keeps that connection open even after the page closes it, as on a half-open connection.
@@ -288,6 +302,11 @@ export class SocketRelay {
         // A close handler stops Playwright from passing the close on to the server.
         this.page?.onClose(() => {});
     }
+}
+
+function negotiatesDirectLink(message: string | Buffer): boolean {
+    const { type } = JSON.parse(message.toString()) as { type: string };
+    return type === "sdp" || type === "ice-candidate";
 }
 
 /** A token of digits and letters, which no generated token matches, in the form that the page shows. */

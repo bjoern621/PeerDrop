@@ -14,7 +14,15 @@ import { TransferTracker } from "./TransferTracker";
 import { ReceivedFiles } from "./ReceivedFiles";
 import { markTransferFinished } from "./SettingsStore";
 
+/** Time that the server gets to set up a requested connection. */
 const CONNECT_TIMEOUT_MS = 10_000;
+
+/**
+ * Time that two peers get to find a direct link once the server set their connection up.
+ * Chromium reports no failure when it resolves none of the other peer's addresses.
+ * For example, the .local names that mask local addresses resolve in the same network alone.
+ */
+const LINK_TIMEOUT_MS = 20_000;
 
 /** One file on its way to a peer. */
 export interface OutgoingFile {
@@ -344,9 +352,16 @@ export class PeerConnectionManager {
             paired: true,
         };
         this.peers.set(remoteToken, peer);
+        const linkTimer = setTimeout(
+            () => this.closePeer(remoteToken),
+            LINK_TIMEOUT_MS
+        );
 
         connection.subscribeTo("connectionstatechange", state => {
             this.log("Connection to", remoteToken, "is", state);
+            if (state === "connected" || state === "closed") {
+                clearTimeout(linkTimer);
+            }
             if (state === "connected") {
                 peer.connected = true;
                 this.flushQueue(remoteToken);

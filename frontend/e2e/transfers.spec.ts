@@ -75,6 +75,33 @@ test.describe("running transfers", () => {
     });
 });
 
+test("a peer without a direct link interrupts the transfer, and a retry works once the link comes up", async ({
+    openPeer,
+}) => {
+    test.slow();
+    const relay = new SocketRelay();
+    const alice = await openPeer(relay);
+    const bob = await openPeer();
+    await alice.connectTo(bob);
+    relay.separate();
+
+    await alice.sendFiles({ name: "notes.txt", content: "hello" });
+    await bob.accept("notes.txt");
+
+    await expect(alice.row("notes.txt")).toContainText("Connecting");
+    await expect(alice.row("notes.txt")).toContainText("Interrupted", {
+        timeout: 45_000,
+    });
+
+    relay.unite();
+    await alice
+        .row("notes.txt")
+        .getByRole("button", { name: "Send again" })
+        .click();
+    await expect(alice.row("notes.txt")).toContainText("Done");
+    await expect(bob.row("notes.txt")).toContainText("Done");
+});
+
 test.describe("a lost server connection", () => {
     test.use({ settings: { autoSaveDownloads: "false" } });
 
