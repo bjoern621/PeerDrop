@@ -147,6 +147,38 @@ test.describe("a lost server connection", () => {
         });
     }
 
+    test("interrupts a file that waits for a receiver who stays away from the server", async ({
+        openPeer,
+    }) => {
+        test.setTimeout(150_000);
+        const aliceRelay = new SocketRelay();
+        const bobRelay = new SocketRelay();
+        const alice = await openPeer(aliceRelay);
+        const bob = await openPeer(bobRelay);
+        await alice.connectTo(bob);
+        aliceRelay.separate();
+        await alice.sendFiles({ name: "late.txt", content: "late" });
+        await bob.accept("late.txt");
+        await expect(alice.row("late.txt")).toContainText("Interrupted", {
+            timeout: 45_000,
+        });
+        aliceRelay.unite();
+        await alice.sendFiles({ name: "first.txt", content: "first" });
+        await expect(alice.row("first.txt")).toContainText("Done");
+
+        await bobRelay.cut();
+        await expect(bob.lostConnectionToast()).toBeVisible();
+        await alice
+            .row("late.txt")
+            .getByRole("button", { name: "Send again" })
+            .click();
+
+        await expect(alice.row("late.txt")).toContainText("Connecting");
+        await expect(alice.row("late.txt")).toContainText("Interrupted", {
+            timeout: 60_000,
+        });
+    });
+
     test("leaves several running files going while the sender reconnects", async ({
         openPeer,
     }, info) => {

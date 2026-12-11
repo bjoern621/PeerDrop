@@ -24,6 +24,12 @@ const CONNECT_TIMEOUT_MS = 10_000;
  */
 const LINK_TIMEOUT_MS = 20_000;
 
+/**
+ * Time that an unpaired peer gets to claim its connection while files wait for it.
+ * Covers the longest of RECONNECT_DELAYS_MS.
+ */
+const RESUME_TIMEOUT_MS = 45_000;
+
 /** One file on its way to a peer. */
 export interface OutgoingFile {
     file: File;
@@ -62,9 +68,9 @@ export class PeerConnectionManager {
 
     private readonly peers = new Map<ClientToken, PeerConnection>();
     private readonly queues = new Map<ClientToken, QueuedFile[]>();
-    // Peers asked for a connection that has not arrived yet, with the timer
+    // Peers whose queue waits for the server to pair them, with the timer
     // that gives up on them.
-    private readonly requested = new Map<
+    private readonly awaited = new Map<
         ClientToken,
         ReturnType<typeof setTimeout>
     >();
@@ -260,24 +266,37 @@ export class PeerConnectionManager {
         this.queues.set(remoteToken, queue);
 
         const peer = this.peers.get(remoteToken);
-        if (peer?.connected) {
+        if (peer?.connected && peer.paired) {
             this.flushQueue(remoteToken);
-        } else if (!peer && !this.requested.has(remoteToken)) {
+        } else if (this.awaited.has(remoteToken)) {
+            return;
+        } else if (!peer) {
             // The server ignores the request when the peer left or never
-            // allowed this client, so no connection ever arrives.
-            this.requested.set(
-                remoteToken,
-                setTimeout(() => {
-                    this.requested.delete(remoteToken);
-                    if (!this.peers.has(remoteToken)) {
-                        this.failQueue(remoteToken);
-                    }
-                }, CONNECT_TIMEOUT_MS)
-            );
+            // allowed this client. No connection arrives then.
+            this.awaitPairing(remoteToken, CONNECT_TIMEOUT_MS);
             this.signaling.sendMessage(
                 new PeerConnectMessage({ to: remoteToken })
             );
+        } else if (!peer.paired) {
+            this.awaitPairing(remoteToken, RESUME_TIMEOUT_MS);
         }
+    }
+
+    /** Fails the files queued for a peer unless {@link endAwait} comes first. */
+    private awaitPairing(remoteToken: ClientToken, timeoutMs: number) {
+        this.awaited.set(
+            remoteToken,
+            setTimeout(() => {
+                this.awaited.delete(remoteToken);
+                this.failQueue(remoteToken);
+            }, timeoutMs)
+        );
+    }
+
+    /** Does nothing for a peer that no queue waits for. */
+    private endAwait(remoteToken: ClientToken) {
+        clearTimeout(this.awaited.get(remoteToken));
+        this.awaited.delete(remoteToken);
     }
 
     /** Files for an unpaired peer wait, since its token may name another client by now. */
@@ -300,8 +319,7 @@ export class PeerConnectionManager {
 
     private forgetPending() {
         Array.from(this.queues.keys()).forEach(token => this.failQueue(token));
-        this.requested.forEach(timer => clearTimeout(timer));
-        this.requested.clear();
+        Array.from(this.awaited.keys()).forEach(token => this.endAwait(token));
     }
 
     /**
@@ -318,6 +336,7 @@ export class PeerConnectionManager {
             new ResumeConnectionMessage({ remoteToken })
         );
         peer.paired = true;
+        this.endAwait(remoteToken);
         this.flushQueue(remoteToken);
     }
 
@@ -332,8 +351,7 @@ export class PeerConnectionManager {
 
     private handleEstablishConnection(message: EstablishConnectionMessage) {
         const remoteToken = normalizeClientToken(message.msg.remoteToken);
-        clearTimeout(this.requested.get(remoteToken));
-        this.requested.delete(remoteToken);
+        this.endAwait(remoteToken);
         this.peers.get(remoteToken)?.connection.closeConnection();
 
         const ownDevice = message.msg.ownDevice;
@@ -380,6 +398,7 @@ export class PeerConnectionManager {
     private dropPeer(remoteToken: ClientToken) {
         const peer = this.peers.get(remoteToken);
         this.peers.delete(remoteToken);
+        this.endAwait(remoteToken);
         peer?.connection.closeConnection();
         this.failQueue(remoteToken);
     }
