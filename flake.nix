@@ -28,6 +28,8 @@
               dotnet
               pkgs.nodejs_22
               pkgs.go-task
+              # Runs scripts/send.ts, which imports TypeScript without file extensions.
+              pkgs.tsx
             ];
 
             # Required by IDEs and tools that locate the SDK via DOTNET_ROOT.

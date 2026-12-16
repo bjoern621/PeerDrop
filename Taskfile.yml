@@ -40,6 +40,14 @@ tasks:
             # An inherited LD_LIBRARY_PATH can load libraries built against another glibc, which the browsers of the dev shell fail on.
             - env -u LD_LIBRARY_PATH npx playwright test {{.CLI_ARGS}}
 
+    send:
+        desc: Send files and folders to a token through a headless PeerDrop page, such as `task send -- --to abcde notes.txt`
+        dir: frontend
+        env:
+            USER_WORKING_DIR: "{{.USER_WORKING_DIR}}"
+        cmds:
+            - env -u LD_LIBRARY_PATH tsx scripts/send.ts {{.CLI_ARGS}}
+
     logs:
         desc: Follow the logs of the running stack
         cmds:

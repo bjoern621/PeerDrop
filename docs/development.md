@@ -111,6 +111,24 @@ Auf anderen Systemen lädt `npx playwright install` die Browser.
 Der Server sperrt eine IP-Adresse nach wenigen Anfragen an unbekannte Tokens, für alle Tests auf diesem Rechner.
 Ein Test fragt darum nie einen Token ab, der offline ist.
 
+## Senden aus dem Terminal
+
+`task send` schickt Dateien und Ordner an einen Token, über die PeerDrop-Seite in einem Chromium ohne Fenster.
+Das Skript fährt die Seite mit derselben Klasse `Peer` aus `frontend/e2e/peers.ts` wie die End-to-End-Tests.
+
+```bash
+nix develop --command go-task -x send -- --to abcde notes.txt fotos/
+```
+
+Der Empfänger muss das Angebot auf seinem Gerät mit ACCEPT annehmen.
+Ein Ordner kommt mit seinen versteckten Dateien an.
+Leere Unterordner bleiben weg.
+Ohne `PEERDROP_URL` sendet das Skript über https://peerdrop.de.
+`-x` reicht den Exit-Code des Skripts durch, den der Kopf von `frontend/scripts/send.ts` erklärt.
+
+Der Server sperrt die IP-Adresse nach wenigen Anfragen an unbekannte Tokens, auch für den Browser auf demselben Rechner.
+Ein Token, den das Skript als offline meldet, sollte darum vor dem nächsten Versuch geprüft werden.
+
 ## Übersetzungen
 
 Die Oberfläche übersetzt ihre Texte mit [i18next](https://www.i18next.com/) und [react-i18next](https://react.i18next.com/).

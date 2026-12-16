@@ -7,6 +7,7 @@ import {
     expect,
     type APIRequestContext,
     type Browser,
+    type BrowserContextOptions,
     type Download,
     type Page,
     type WebSocketRoute,
@@ -37,9 +38,10 @@ export class Peer {
     public static async open(
         browser: Browser,
         { settings, directoryPicker }: PeerOptions,
-        relay?: SocketRelay
+        relay?: SocketRelay,
+        contextOptions?: BrowserContextOptions
     ): Promise<Peer> {
-        const context = await browser.newContext();
+        const context = await browser.newContext(contextOptions);
         if (relay) {
             await context.routeWebSocket(/\/connect(\?|$)/, page =>
                 relay.attach(page)
@@ -147,7 +149,7 @@ export class Peer {
             );
     }
 
-    public async sendFilePath(path: string) {
+    public async sendFilePath(path: string | string[]) {
         await this.page
             .locator("input[type=file]:not([webkitdirectory])")
             .setInputFiles(path);
