@@ -122,9 +122,12 @@ export class Peer {
         );
     }
 
+    public table() {
+        return this.page.getByRole("table", { name: "Transfers" });
+    }
+
     public rows() {
-        return this.page
-            .getByRole("table", { name: "Transfers" })
+        return this.table()
             .getByRole("row")
             .filter({ hasNot: this.page.getByRole("columnheader") })
             .filter({ hasNotText: "No transfers yet" });

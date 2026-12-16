@@ -135,8 +135,8 @@ async function checkRecipient(peer: Peer, token: string) {
 }
 
 async function readRows(peer: Peer, token: string): Promise<Row[]> {
-    const headers = await peer.page
-        .getByRole("table", { name: transfers.title })
+    const headers = await peer
+        .table()
         .getByRole("columnheader")
         .allTextContents();
     const progressColumn = headers.indexOf(transfers.columns.progress);
