@@ -36,6 +36,9 @@ export interface TransferStatsSample {
  */
 export interface IceCandidateStats {
     candidateType: string;
+    address?: string;
+    ip?: string;
+    relatedAddress?: string;
     protocol?: string;
     relayProtocol?: string;
 }
